@@ -1,0 +1,23 @@
+{
+  "name": "spike-scout-overlay",
+  "version": "0.1.0",
+  "description": "Live VALORANT lobby scout overlay: ranks, recent form, K/D, headshot %, agent pools and tags for all ten players.",
+  "main": "src/main.js",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "mock": "electron . --mock",
+    "test": "node test/scout.test.js",
+    "dist": "electron-builder --win portable"
+  },
+  "devDependencies": {
+    "electron": "33.2.1",
+    "electron-builder": "25.1.8"
+  },
+  "build": {
+    "appId": "dev.spikescout.overlay",
+    "productName": "Spike Scout",
+    "files": ["src/**/*", "package.json"],
+    "win": { "target": "portable", "icon": "src/ui/icon.png" }
+  }
+}

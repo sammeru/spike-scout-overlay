@@ -1,0 +1,55 @@
+:root{--bg:rgba(18,19,27,.94);--bg2:#1a1c27;--bg3:#232634;--ink:#eef0f6;--mut:#9aa0b4;--a:#3ee6b0;--b:#ff5a5f;--gold:#ffc94a;--line:#2c3042}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:transparent;color:var(--ink);font:14px/1.45 "Segoe UI",Inter,system-ui,sans-serif;overflow:hidden;user-select:none}
+#panel{height:100%;display:flex;flex-direction:column;background:var(--bg);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+header{display:flex;align-items:center;gap:16px;padding:10px 14px;background:#1b1d2b;-webkit-app-region:drag}
+.brand{font-weight:700;font-size:17px;white-space:nowrap}
+.brand span{font-weight:400;font-size:13px;color:var(--mut);margin-left:8px}
+.odds{flex:1;display:flex;align-items:center;gap:10px;font-weight:700;font-size:16px}
+.oa{color:var(--a)}.ob{color:var(--b)}
+.bar{flex:1;height:8px;border-radius:4px;background:var(--b);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--a)}
+.btns{display:flex;gap:6px;margin-left:auto;-webkit-app-region:no-drag}
+button{font:600 13px inherit;font-family:inherit;color:var(--ink);background:var(--bg3);border:1px solid var(--line);border-radius:7px;padding:6px 12px;cursor:pointer}
+button:hover{border-color:var(--mut)}
+button.on{background:var(--gold);color:#1a1400;border-color:var(--gold)}
+.msg{padding:40px 20px;text-align:center;color:var(--mut);font-size:15px}
+#lobby{flex:1;overflow:auto;padding:10px 14px}
+.meta{display:flex;flex-wrap:wrap;gap:4px 18px;color:var(--mut);font-size:13px;margin-bottom:8px}
+.meta b{color:var(--ink);font-weight:600}
+.teams{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:14px}
+h2{margin:0 0 6px;font-size:15px}
+.A h2{color:var(--a)}.B h2{color:var(--b)}
+.p{display:grid;grid-template-columns:38px minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--bg2);border:1px solid var(--line);border-left:3px solid var(--c);border-radius:9px;padding:7px 9px;margin-bottom:6px;cursor:pointer}
+.p:hover,.p.sel{background:var(--bg3)}
+.A .p{--c:var(--a)}.B .p{--c:var(--b)}
+.p.me{box-shadow:inset 0 0 0 1px var(--a)}
+.ag{width:38px;height:38px;border-radius:8px;display:grid;place-items:center;font-weight:800;font-size:16px;color:#0c0d13}
+.ag.pick{opacity:.45;outline:2px dashed var(--mut)}
+.nm{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nm em{color:var(--mut);font-style:normal;font-weight:400}
+.nm .hid{color:var(--mut);font-style:italic;font-weight:400}
+.pt{display:inline-block;font-size:11px;font-weight:700;padding:0 6px;border-radius:4px;margin-left:6px;color:#0c0d13}
+.st{display:flex;flex-wrap:wrap;gap:0 12px;font-size:12.5px;color:var(--mut)}
+.st b{color:var(--ink);font-weight:600}
+.tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px}
+.tag{font-size:11.5px;padding:0 7px;border-radius:99px;border:1px solid var(--line);background:var(--bg3)}
+.tag.warn{border-color:var(--gold);color:var(--gold)}.tag.hot{border-color:var(--a);color:var(--a)}.tag.cold{border-color:#7aa7ff;color:#a9c4ff}
+.rk{text-align:right;white-space:nowrap}
+.rk b{display:block;font-size:14px}
+.rk span{font-size:12px;color:var(--mut)}
+.form{display:flex;gap:2px;justify-content:flex-end;margin-top:3px}
+.form i{width:6px;height:11px;border-radius:2px}
+.W{background:var(--a)}.L{background:var(--b)}
+.load{color:var(--mut);font-size:12px}
+#det{margin-top:10px;background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+#det:empty{display:none}
+#det h3{margin:0;font-size:16px}
+.dg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:16px;margin-top:8px}
+.pool div{display:grid;grid-template-columns:70px minmax(0,1fr) 40px;gap:8px;align-items:center;font-size:12.5px;margin-bottom:5px}
+.pool .bar{height:7px;background:var(--bg3)}
+table{border-collapse:collapse;width:100%;font-size:12.5px}
+th,td{padding:3px 6px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{color:var(--mut);font-weight:500}
+.w{color:var(--a)}.l{color:var(--b)}
+footer{padding:6px 14px;color:var(--mut);font-size:12px;border-top:1px solid var(--line)}

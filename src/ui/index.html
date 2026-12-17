@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'">
+<title>Spike Scout</title>
+<link rel="stylesheet" href="ui.css">
+</head>
+<body>
+<div id="panel">
+ <header id="drag">
+  <div class="brand">Spike Scout <span id="state">Connecting…</span></div>
+  <div class="odds" id="odds" hidden>
+   <span class="oa" id="oa"></span>
+   <div class="bar"><i id="ba"></i></div>
+   <span class="ob" id="ob"></span>
+  </div>
+  <div class="btns">
+   <button id="ct" title="Click-through (Ctrl+Shift+X)">Lock</button>
+   <button id="x" title="Hide (Ctrl+Shift+S)">Hide</button>
+  </div>
+ </header>
+ <div id="msg" class="msg">Waiting for VALORANT… Start a match and the lobby appears here.</div>
+ <div id="lobby" hidden>
+  <div class="meta" id="meta"></div>
+  <div class="teams">
+   <section class="A"><h2>Your team</h2><div id="ta"></div></section>
+   <section class="B" id="sb"><h2>Enemy team</h2><div id="tb"></div></section>
+  </div>
+  <div id="det"></div>
+ </div>
+ <footer>Ctrl+Shift+S show/hide · Ctrl+Shift+X click-through · click a player for details</footer>
+</div>
+<script src="ui.js"></script>
+</body>
+</html>
