@@ -17,7 +17,17 @@
   "build": {
     "appId": "dev.spikescout.overlay",
     "productName": "Spike Scout",
-    "files": ["src/**/*", "package.json"],
-    "win": { "target": "portable", "icon": "src/ui/icon.png" }
+    "files": [
+      "src/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": "portable",
+      "icon": "src/ui/icon.png",
+      "signAndEditExecutable": false
+    },
+    "portable": {
+      "artifactName": "SpikeScout.exe"
+    }
   }
 }
