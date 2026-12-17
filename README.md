@@ -11,7 +11,13 @@ A desktop overlay for VALORANT that scouts your lobby, in the spirit of Porofess
 
 Fan-made. Not endorsed by Riot Games.
 
-## Run it (Windows)
+## Download
+
+**[Download SpikeScout.exe](https://github.com/sammeru/spike-scout-overlay/releases/latest/download/SpikeScout.exe)**, then double-click it. No install needed.
+
+Windows may say "Windows protected your PC" because the app isn't signed: click **More info**, then **Run anyway**. It runs from the tray icon near the clock.
+
+## Run it from the code (Windows)
 
 You need Node.js 20 or newer (nodejs.org).
 
