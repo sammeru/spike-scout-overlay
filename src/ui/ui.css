@@ -53,3 +53,7 @@ th,td{padding:3px 6px;border-bottom:1px solid var(--line);text-align:left;white-
 th{color:var(--mut);font-weight:500}
 .w{color:var(--a)}.l{color:var(--b)}
 footer{padding:6px 14px;color:var(--mut);font-size:12px;border-top:1px solid var(--line)}
+.teams.ffa section{grid-column:1/-1}
+.teams.ffa #ta{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));column-gap:14px}
+.teams.ffa .p{--c:var(--mut)}.teams.ffa .p.me{--c:var(--a)}
+[hidden]{display:none!important}

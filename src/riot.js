@@ -122,6 +122,9 @@ class Riot {
   compUpdates(puuid, n = 10) {
     return this.req(`${this.pd}/mmr/v1/players/${puuid}/competitiveupdates?startIndex=0&endIndex=${n}&queue=competitive`);
   }
+  history(puuid, queue, n = 10) {
+    return this.req(`${this.pd}/match-history/v1/history/${puuid}?startIndex=0&endIndex=${n}&queue=${queue}`);
+  }
   matchDetails(id) { return this.req(`${this.pd}/match-details/v1/matches/${id}`); }
   content() { return this.req(`${this.shared}/content-service/v3/content`); }
   async presences() {

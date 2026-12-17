@@ -4,7 +4,9 @@ const { Riot } = require('./riot');
 const { scout, agentOf } = require('./scout');
 const { mockLobby } = require('./mock');
 
-const MOCK = process.argv.includes('--mock');
+const MOCK_ARG = process.argv.find(a => a.startsWith('--mock'));
+const MOCK = !!MOCK_ARG;
+const MOCK_MODE = (MOCK_ARG || '').split('=')[1] || 'competitive';
 const POLL_MS = 4000;
 const INGAME_SHOW_MS = 25000; // overlay stays up this long when a match starts
 
@@ -97,7 +99,7 @@ app.whenReady().then(() => {
   ipcMain.on('hide', () => win.hide());
   ipcMain.on('clickthrough', (_, on) => setClickThrough(on));
   ipcMain.on('ready', () => {
-    if (MOCK) { send('lobby', mockLobby()); return; }
+    if (MOCK) { send('lobby', mockLobby(MOCK_MODE)); return; }
     poll();
   });
   setInterval(poll, POLL_MS);

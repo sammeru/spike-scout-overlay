@@ -11,9 +11,10 @@ function card(p) {
   const party = p.partyNo ? `<span class="pt" style="background:${PARTY[p.partyNo] || '#ccc'}">Party ${p.partyNo}</span>` : '';
   const stats = p.loading ? `<span class="load">Loading stats…</span>`
     : p.error && p.kd == null ? `<span class="load">Stats unavailable</span>`
-    : [p.seasonWr != null && `<span><b>${p.seasonWr}%</b> WR</span>`,
+    : [(p.wr ?? p.seasonWr) != null && `<span><b>${p.wr ?? p.seasonWr}%</b> ${p.statsMode === 'Deathmatch' ? 'top 3' : 'WR'}</span>`,
        p.kd != null && `<span><b>${p.kd}</b> K/D</span>`,
        p.hs != null && `<span><b>${p.hs}%</b> HS</span>`,
+       p.kpg != null && `<span><b>${p.kpg}</b> kills/game</span>`,
        p.level != null && `<span>Lvl ${p.level}</span>`].filter(Boolean).join('');
   const form = p.recent.slice().reverse().map(r => `<i class="${r.w ? 'W' : 'L'}"></i>`).join('');
   return `<div class="p${p.me ? ' me' : ''}${sel === p.puuid ? ' sel' : ''}" data-id="${esc(p.puuid)}">
@@ -26,13 +27,15 @@ function card(p) {
 
 function detail(p) {
   if (!p) return '';
+  const rrCol = p.recent.some(r => r.rr != null), ffa = p.statsMode === 'Deathmatch';
   const who = p.hidden ? `Hidden player (${esc(p.agent.name)})` : `${esc(p.name)}#${esc(p.tag)}`;
   return `<h3>${who}</h3>
-   <div class="st">${esc(p.rank)}${p.rr != null ? ' · ' + p.rr + ' RR' : ''}${p.peak ? ' · peak ' + esc(p.peak) : ''}${p.seasonGames != null ? ' · ' + p.seasonGames + ' games this act' : ''}${p.adr != null ? ' · ' + p.adr + ' ADR' : ''}</div>
-   <div class="dg"><div><div class="st" style="margin-bottom:6px">Agent pool (last ${p.recent.length})</div>
+   <div class="st">${esc(p.rank)}${p.rr != null ? ' · ' + p.rr + ' RR' : ''}${p.peak ? ' · peak ' + esc(p.peak) : ''}${p.seasonGames != null ? ' · ' + p.seasonGames + ' games this act' : ''}${p.adr != null ? ' · ' + p.adr + ' ADR' : ''}${p.kpg != null ? ' · ' + p.kpg + ' kills per game' : ''}</div>
+   ${p.statsMode && lobby.mode !== p.statsMode ? `<div class="st">Stats are from their recent ${esc(p.statsMode)} games${lobby.mode === 'Custom' ? '' : `, since they have no recent ${esc(lobby.mode)} games`}.</div>` : ''}
+   <div class="dg"><div><div class="st" style="margin-bottom:6px">Agent pool (last ${p.recent.length}${p.statsMode ? ' ' + esc(p.statsMode) : ''} games)</div>
     <div class="pool">${p.pool.map(x => `<div><span>${esc(x.name)}</span><div class="bar"><i style="width:${x.pct}%;background:${esc(x.color)}"></i></div><span>${x.pct}%</span></div>`).join('') || '<span class="load">No recent competitive games</span>'}</div></div>
-   <div><table><thead><tr><th>Result</th><th>Agent</th><th>Map</th><th>KDA</th><th>RR</th></tr></thead><tbody>
-    ${p.recent.map(r => `<tr><td class="${r.w ? 'w' : 'l'}">${r.w ? 'Win' : 'Loss'} ${esc(r.score)}</td><td>${esc(r.agent)}</td><td>${esc(r.map)}</td><td>${r.k}/${r.d}/${r.a}</td><td class="${r.rr > 0 ? 'w' : 'l'}">${r.rr == null ? '' : (r.rr > 0 ? '+' : '') + r.rr}</td></tr>`).join('')}
+   <div><table><thead><tr><th>Result</th><th>Agent</th><th>Map</th><th>KDA</th>${rrCol ? '<th>RR</th>' : ''}</tr></thead><tbody>
+    ${p.recent.map(r => `<tr><td class="${r.w ? 'w' : 'l'}">${ffa ? '' : r.w ? 'Win ' : 'Loss '}${esc(r.score)}</td><td>${esc(r.agent)}</td><td>${esc(r.map)}</td><td>${r.k}/${r.d}/${r.a}</td>${rrCol ? `<td class="${r.rr > 0 ? 'w' : 'l'}">${r.rr == null ? '' : (r.rr > 0 ? '+' : '') + r.rr}</td>` : ''}</tr>`).join('')}
    </tbody></table></div></div>`;
 }
 
@@ -45,6 +48,8 @@ function render() {
     .filter(Boolean).map(x => `<span>${x}</span>`).join('');
   const hasEnemy = lobby.enemy.length > 0;
   $('sb').hidden = !hasEnemy;
+  $('ha').textContent = lobby.ffa ? 'Players' : 'Your team';
+  document.querySelector('.teams').classList.toggle('ffa', !!lobby.ffa);
   $('odds').hidden = lobby.winChance == null;
   if (lobby.winChance != null) {
     $('oa').textContent = lobby.winChance + '% win'; $('ob').textContent = (100 - lobby.winChance) + '%';

@@ -28,10 +28,27 @@ async function loadStatic() {
 const agentOf = id => (id && STATIC.agents[id.toLowerCase()]) || { name: id ? 'Agent' : 'Picking…', color: '#8b8fa8' };
 const mapOf = url => STATIC.maps[url] || (url || '').split('/').pop() || 'Unknown';
 
-const QUEUES = { competitive: 'Competitive', unrated: 'Unrated', swiftplay: 'Swiftplay', spikerush: 'Spike Rush', deathmatch: 'Deathmatch', ggteam: 'Escalation', hurm: 'Team Deathmatch', premier: 'Premier', newmap: 'New map' };
-function queueName(q, modeId) {
-  if (q) return QUEUES[q] || q;
-  return /Bomb/.test(modeId || '') ? 'Custom' : (modeId || '').split('/').slice(-2, -1)[0] || 'Match';
+// How each queue is scouted.
+//   rounds: round-based, so ADR and round scores make sense (else kills per game)
+//   odds:   show a win chance
+//   ffa:    everyone against everyone
+//   ranked: the act rank and win rate describe this mode
+const MODES = {
+  competitive: { label: 'Competitive', rounds: true, odds: true, ranked: true },
+  premier: { label: 'Premier', rounds: true, odds: true },
+  unrated: { label: 'Unrated', rounds: true, odds: true },
+  swiftplay: { label: 'Swiftplay', rounds: true, odds: true },
+  spikerush: { label: 'Spike Rush', rounds: true, odds: true },
+  newmap: { label: 'New map', rounds: true, odds: true },
+  hurm: { label: 'Team Deathmatch' },
+  ggteam: { label: 'Escalation' },
+  deathmatch: { label: 'Deathmatch', ffa: true }
+};
+function modeOf(q, modeId) {
+  if (q && MODES[q]) return { queue: q, ...MODES[q] };
+  if (q) return { queue: q, label: q, rounds: true };
+  const custom = /Bomb/.test(modeId || '');
+  return { queue: null, label: custom ? 'Custom' : (modeId || '').split('/').slice(-2, -1)[0] || 'Match', rounds: custom, odds: custom };
 }
 
 async function pool(items, n, fn) {
@@ -51,13 +68,15 @@ function parseParty(presences) {
   return out;
 }
 
-function statsFrom(puuid, matches) {
+function statsFrom(puuid, matches, mode = { rounds: true }) {
   let k = 0, d = 0, a = 0, dmg = 0, rounds = 0, hs = 0, shots = 0, wins = 0;
   const recent = [], agents = {};
   for (const { det, upd } of matches) {
     const me = det.players.find(p => p.subject === puuid);
     if (!me) continue;
-    const won = !!det.teams?.find(t => t.teamId === me.teamId)?.won;
+    // Free-for-all: place by kills; a top-3 finish counts as a good game.
+    const place = mode.ffa ? 1 + det.players.filter(p => (p.stats?.kills || 0) > (me.stats?.kills || 0)).length : null;
+    const won = mode.ffa ? place <= 3 : !!det.teams?.find(t => t.teamId === me.teamId)?.won;
     const s = me.stats || {};
     k += s.kills || 0; d += s.deaths || 0; a += s.assists || 0; rounds += s.roundsPlayed || 0;
     wins += won;
@@ -74,7 +93,7 @@ function statsFrom(puuid, matches) {
     const mine = det.teams?.find(t => t.teamId === me.teamId), them = det.teams?.find(t => t.teamId !== me.teamId);
     recent.push({
       w: won, agent: ag.name, map: mapOf(det.matchInfo?.mapId),
-      score: mine && them ? `${mine.roundsWon}-${them.roundsWon}` : '',
+      score: mode.ffa ? `#${place} of ${det.players.length}` : mode.rounds && mine && them ? `${mine.roundsWon}-${them.roundsWon}` : '',
       k: s.kills || 0, d: s.deaths || 0, a: s.assists || 0, rr: upd?.RankedRatingEarned ?? null
     });
   }
@@ -82,7 +101,8 @@ function statsFrom(puuid, matches) {
   return {
     games: n, kd: n ? +(k / Math.max(1, d)).toFixed(2) : null,
     hs: shots ? Math.round(100 * hs / shots) : null,
-    adr: rounds ? Math.round(dmg / rounds) : null,
+    adr: mode.rounds && rounds ? Math.round(dmg / rounds) : null,
+    kpg: !mode.rounds && n ? Math.round(k / n) : null,
     recentWr: n ? Math.round(100 * wins / n) : null,
     recent,
     pool: Object.values(agents).sort((x, y) => y.n - x.n).map(x => ({ ...x, pct: Math.round(100 * x.n / n) }))
@@ -95,9 +115,10 @@ function tagsFor(p, lobbyAvg) {
   if ((lowLevel && (p.kd >= 1.3 || p.hs >= 27)) || (p.seasonGames && p.seasonGames < 25 && p.seasonWr >= 65 && p.kd >= 1.2))
     t.push(['Smurf suspect', 'warn']);
   let streak = 0;
+  const ffa = p.statsMode === 'Deathmatch';
   for (const r of p.recent) { if (r.w === p.recent[0]?.w) streak++; else break; }
-  if (p.recent[0]?.w && streak >= 3) t.push([`${streak} win streak`, 'hot']);
-  if (p.recent[0] && !p.recent[0].w && streak >= 3) t.push([`${streak} loss streak, tilt risk`, 'cold']);
+  if (!ffa && p.recent[0]?.w && streak >= 3) t.push([`${streak} win streak`, 'hot']);
+  if (!ffa && p.recent[0] && !p.recent[0].w && streak >= 3) t.push([`${streak} loss streak, tilt risk`, 'cold']);
   if (p.pool[0]?.pct >= 80 && p.recent.length >= 4) t.push([`One-trick ${p.pool[0].name}`, '']);
   if (p.hs >= 28) t.push(['Headshot machine', 'hot']);
   if (p.tier && lobbyAvg && p.tier >= lobbyAvg + 3) t.push(['Above lobby rank', '']);
@@ -115,6 +136,7 @@ async function scout(riot, state, raw, onUpdate) {
     ? raw.AllyTeam.Players.map(p => ({ ...p, TeamID: raw.AllyTeam.TeamID }))
     : raw.Players;
   const myTeam = list.find(p => p.Subject === me)?.TeamID;
+  const mode = modeOf(raw.MatchmakingData?.QueueID || raw.QueueID, raw.ModeID);
 
   const [names, content, presences] = await Promise.all([
     riot.names(list.map(p => p.Subject)).catch(() => []),
@@ -132,13 +154,13 @@ async function scout(riot, state, raw, onUpdate) {
     // Respect "hide my name": incognito players outside your party stay anonymous.
     const hidden = !!id.Incognito && !inMyParty;
     return {
-      puuid: p.Subject, me: p.Subject === me, ally: p.TeamID === myTeam,
+      puuid: p.Subject, me: p.Subject === me, ally: mode.ffa || p.TeamID === myTeam,
       name: hidden ? null : n.GameName, tag: hidden ? null : n.TagLine, hidden,
       agent: agentOf(p.CharacterID), locked: state !== 'pregame' || p.CharacterSelectionState === 'locked',
       level: id.HideAccountLevel ? null : id.AccountLevel ?? null,
       party: parties[p.Subject] || null,
       tier: null, rank: '…', rr: null, peak: null, seasonWr: null, seasonGames: null,
-      kd: null, hs: null, adr: null, recent: [], pool: [], tags: [], loading: true
+      kd: null, hs: null, adr: null, kpg: null, wr: null, statsMode: null, recent: [], pool: [], tags: [], loading: true
     };
   });
 
@@ -150,7 +172,7 @@ async function scout(riot, state, raw, onUpdate) {
 
   const model = {
     state, matchId: raw.ID || raw.MatchID, map: mapOf(raw.MapID),
-    mode: queueName(raw.MatchmakingData?.QueueID || raw.QueueID, raw.ModeID),
+    mode: mode.label, ffa: !!mode.ffa,
     ally: players.filter(p => p.ally), enemy: players.filter(p => !p.ally)
   };
   const finish = () => {
@@ -158,9 +180,10 @@ async function scout(riot, state, raw, onUpdate) {
     const avg = ranked.length ? Math.round(ranked.reduce((s, p) => s + p.tier, 0) / ranked.length) : null;
     model.lobbyAvg = avg ? tierName(avg) : null;
     for (const p of players) if (!p.loading) p.tags = tagsFor(p, avg);
-    model.winChance = model.enemy.length
+    model.winChance = mode.odds && model.enemy.length
       ? Math.round(100 / (1 + Math.exp(-(power(model.ally) - power(model.enemy)) / 14))) : null;
-    const done = players.filter(p => !p.ally && p.kd != null);
+    const done = players.filter(p => (mode.ffa ? !p.me : !p.ally) && p.kd != null);
+    if (mode.ffa) model.ally.sort((a, b) => b.me - a.me || (b.kd ?? -1) - (a.kd ?? -1));
     model.threat = done.sort((a, b) => b.kd - a.kd)[0] || null;
     onUpdate(JSON.parse(JSON.stringify(model)));
   };
@@ -186,12 +209,22 @@ async function scout(riot, state, raw, onUpdate) {
       const peak = Math.max(0, ...Object.values(seasons).flatMap(s => Object.keys(s.WinsByTier || {}).map(Number)));
       p.peak = peak ? tierName(peak) : null;
 
-      const ups = (await riot.compUpdates(p.puuid, 10).catch(() => null))?.Matches || [];
-      const mats = [];
-      for (const u of ups.slice(0, RECENT)) {
-        try { mats.push({ det: await detail(u.MatchID), upd: u }); } catch { /* skip one bad match */ }
+      // Recent games in this match's mode; competitive for custom games, or
+      // when the player has none in this mode.
+      const comp = async () => ((await riot.compUpdates(p.puuid, 10).catch(() => null))?.Matches || []).map(u => ({ id: u.MatchID, upd: u }));
+      let games = [], from = MODES.competitive, fromQ = 'competitive';
+      if (mode.queue && mode.queue !== 'competitive') {
+        games = ((await riot.history(p.puuid, mode.queue, 10).catch(() => null))?.History || []).map(h => ({ id: h.MatchID }));
+        if (games.length) { from = mode; fromQ = mode.queue; }
       }
-      Object.assign(p, statsFrom(p.puuid, mats));
+      if (!games.length) games = await comp();
+      const mats = [];
+      for (const g of games.slice(0, RECENT)) {
+        try { mats.push({ det: await detail(g.id), upd: g.upd }); } catch { /* skip one bad match */ }
+      }
+      Object.assign(p, statsFrom(p.puuid, mats, from));
+      p.statsMode = from.label;
+      p.wr = from.ranked && fromQ === mode.queue ? p.seasonWr : p.recentWr;
     } catch (e) { p.error = String(e.message || e); }
     p.loading = false;
     finish();
@@ -199,4 +232,4 @@ async function scout(riot, state, raw, onUpdate) {
   return model;
 }
 
-module.exports = { scout, agentOf, tierName, statsFrom, tagsFor, parseParty };
+module.exports = { scout, agentOf, modeOf, tierName, statsFrom, tagsFor, parseParty };

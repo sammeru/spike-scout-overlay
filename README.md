@@ -9,6 +9,18 @@ A desktop overlay for VALORANT that scouts your lobby, in the spirit of Porofess
 - tags: smurf suspect, win/loss streak, one-trick, headshot machine, above lobby rank, veteran
 - an estimated win chance for your team, and the biggest threat
 
+It adapts to the game mode:
+
+| Mode | Stats from | Layout | Win chance |
+| --- | --- | --- | --- |
+| Competitive, Premier | Recent competitive games, with RR | Two teams | Yes |
+| Unrated, Swiftplay, Spike Rush | Recent games in that mode | Two teams | Yes |
+| Team Deathmatch, Escalation | Recent games in that mode, with kills per game | Two teams | No |
+| Deathmatch | Recent deathmatches: placement and kills per game | One list of everyone | No |
+| Custom | Recent competitive games | Two teams | Yes |
+
+If a player has no recent games in the mode you're playing, their stats come from competitive, and the details panel says so. Rank is always their competitive rank.
+
 Fan-made. Not endorsed by Riot Games.
 
 ## Download
@@ -30,6 +42,8 @@ See the overlay with a sample lobby, no game needed:
 ```bash
 npm run mock
 ```
+
+Other sample modes: `npm run mock:tdm` (team deathmatch) and `npm run mock:dm` (deathmatch).
 
 Use it for real: start VALORANT, then
 

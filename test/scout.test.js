@@ -44,5 +44,32 @@ const riot = {
   assert.ok(m.ally[0].tags.some(t => t[0] === '5 win streak'));
   assert.equal(calls, 50); assert.equal(updates, 11);
   assert.ok(m.winChance > 0 && m.winChance < 100);
+
+  // Team deathmatch: stats from TDM history; player 3 has none, so falls back to competitive.
+  scout.cache = new Map();
+  const tdmRiot = { ...riot,
+    history: async (p, q) => { assert.equal(q, 'hurm'); return { History: p === 'puuid-3' ? [] : [1, 2, 3, 4, 5].map(n => ({ MatchID: `${p}-t${n}` })) }; },
+    matchDetails: async id => { const d = details(id, id.split(/-[gt]\d/)[0]); if (id.includes('-t')) d.matchInfo.queueID = 'hurm'; return d; } };
+  const tdm = await scout(tdmRiot, 'ingame', { ...core, MatchmakingData: { QueueID: 'hurm' } }, () => {});
+  assert.equal(tdm.mode, 'Team Deathmatch'); assert.equal(tdm.winChance, null);
+  assert.equal(tdm.ally[0].statsMode, 'Team Deathmatch'); assert.equal(tdm.ally[0].adr, null); assert.equal(tdm.ally[0].kpg, 20);
+  assert.equal(tdm.ally[0].recent[0].score, ''); assert.equal(tdm.ally[0].wr, 100);
+  const fb = tdm.ally.find(p => p.puuid === 'puuid-3');
+  assert.equal(fb.statsMode, 'Competitive'); assert.equal(fb.adr, 150);
+
+  // Deathmatch: one list, placement by kills, no win chance.
+  scout.cache = new Map();
+  const dmCore = { ...core, MatchmakingData: { QueueID: 'deathmatch' }, Players: core.Players.map(p => ({ ...p, TeamID: p.Subject })) };
+  const dmRiot = { ...riot,
+    history: async p => ({ History: [{ MatchID: `${p}-d1` }] }),
+    matchDetails: async id => { const who = id.split('-d')[0]; const d = details(id, who);
+      d.players.push({ subject: 'other-a', teamId: 'other-a', stats: { kills: 25 } }, { subject: 'other-b', teamId: 'other-b', stats: { kills: 5 } });
+      d.players[0].teamId = who; d.teams = []; return d; } };
+  const dm = await scout(dmRiot, 'ingame', dmCore, () => {});
+  assert.equal(dm.ffa, true); assert.equal(dm.ally.length, 10); assert.equal(dm.enemy.length, 0);
+  assert.equal(dm.ally[0].me, true); assert.equal(dm.winChance, null);
+  assert.equal(dm.ally[0].recent[0].score, '#2 of 3'); assert.equal(dm.ally[0].recent[0].w, true); assert.ok(!dm.ally[0].tags.some(t => /streak/.test(t[0])));
+  assert.ok(dm.threat && !dm.threat.me);
+
   console.log('ok', { winChance: m.winChance, map: m.map, mode: m.mode, threat: m.threat.name, smurfTags: smurf.tags.map(t => t[0]) });
 })().catch(e => { console.error(e); process.exit(1); });
